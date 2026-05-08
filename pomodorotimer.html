@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pomodoro Timer</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg1: #1e293b;
+      --bg2: #0f172a;
+      --card: rgba(255, 255, 255, 0.08);
+      --text: #ffffff;
+      --subtext: #cbd5e1;
+      --timer: #38bdf8;
+      --circle: #38bdf8;
+      --shadow: rgba(0, 0, 0, 0.3);
+    }
+
+    body.light {
+      --bg1: #dbeafe;
+      --bg2: #f8fafc;
+      --card: rgba(255, 255, 255, 0.9);
+      --text: #0f172a;
+      --subtext: #334155;
+      --timer: #0284c7;
+      --circle: #0284c7;
+      --shadow: rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, var(--bg1), var(--bg2));
+      font-family: "Segoe UI", sans-serif;
+      color: var(--text);
+      transition: 0.3s;
+      padding: 20px;
+    }
+
+    .timer-container {
+      width: 100%;
+      max-width: 420px;
+      padding: 40px;
+      border-radius: 24px;
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      text-align: center;
+      box-shadow: 0 10px 30px var(--shadow);
+      transition: 0.3s;
+    }
+
+    h1 {
+      margin-bottom: 16px;
+      letter-spacing: 2px;
+      font-size: 2rem;
+    }
+
+    .mode {
+      margin-bottom: 10px;
+      color: var(--subtext);
+      font-size: 1.1rem;
+    }
+
+    .notification {
+      height: 24px;
+      margin-bottom: 20px;
+      color: #facc15;
+      font-size: 0.95rem;
+      font-weight: bold;
+    }
+
+    .circle-wrapper {
+      position: relative;
+      width: 260px;
+      height: 260px;
+      margin: 0 auto 30px;
+    }
+
+    svg {
+      transform: rotate(-90deg);
+      width: 100%;
+      height: 100%;
+    }
+
+    .bg-circle {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.1);
+      stroke-width: 12;
+    }
+
+    body.light .bg-circle {
+      stroke: rgba(0, 0, 0, 0.1);
+    }
+
+    .progress-circle {
+      fill: none;
+      stroke: var(--circle);
+      stroke-width: 12;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 1s linear, stroke 0.3s;
+    }
+
+    .timer {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 3.5rem;
+      font-weight: bold;
+      color: var(--timer);
+      width: 100%;
+      text-align: center;
+    }
+
+    .stats {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 14px;
+      border-radius: 14px;
+      min-width: 140px;
+    }
+
+    body.light .stat-box {
+      background: rgba(0, 0, 0, 0.05);
+    }
+
+    .stat-box p {
+      font-size: 0.9rem;
+      color: var(--subtext);
+      margin-bottom: 6px;
+    }
+
+    .stat-box h2 {
+      font-size: 1.4rem;
+    }
+
+    .buttons {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 12px 18px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: bold;
+      transition: 0.2s;
+      min-width: 110px;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      opacity: 0.9;
+    }
+
+    .start {
+      background: #facc15;
+      color: #0f172a;
+    }
+
+    .stop {
+      background: #fb7185;
+      color: white;
+    }
+
+    .reset {
+      background: #64748b;
+      color: white;
+    }
+
+    .theme {
+      background: #8b5cf6;
+      color: white;
+    }
+
+    .clear {
+      background: #ef4444;
+      color: white;
+    }
+
+    @media (max-width: 480px) {
+
+      .timer-container {
+        padding: 28px 20px;
+      }
+
+      .circle-wrapper {
+        width: 220px;
+        height: 220px;
+      }
+
+      .timer {
+        font-size: 2.8rem;
+      }
+
+      .buttons {
+        flex-direction: column;
+        align-items: center;
+      }
+
+      button {
+        width: 100%;
+        max-width: 260px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="timer-container">
+
+    <h1>Pomodoro Timer</h1>
+
+    <div class="mode" id="modeText">勉強モード</div>
+
+    <div class="notification" id="notification"></div>
+
+    <div class="circle-wrapper">
+
+      <svg viewBox="0 0 260 260">
+
+        <circle class="bg-circle" cx="130" cy="130" r="110" />
+
+        <circle class="progress-circle" id="progressCircle" cx="130" cy="130" r="110" />
+
+      </svg>
+
+      <div class="timer" id="timer">25:00</div>
+
+    </div>
+
+    <div class="stats">
+
+      <div class="stat-box">
+        <p>総勉強時間</p>
+        <h2 id="studyTotal">0分</h2>
+      </div>
+
+      <div class="stat-box">
+        <p>総休憩時間</p>
+        <h2 id="breakTotal">0分</h2>
+      </div>
+
+    </div>
+
+    <div class="buttons">
+      <button class="start" onclick="startTimer()">スタート</button>
+      <button class="stop" onclick="stopTimer()">停止</button>
+      <button class="reset" onclick="resetTimer()">リセット</button>
+      <button class="theme" onclick="toggleTheme()">☀ / 🌙</button>
+      <button class="clear" onclick="clearData()">記録削除</button>
+    </div>
+
+  </div>
+
+  <script>
+
+    const STUDY_TIME = 25 * 60;
+    const BREAK_TIME = 5 * 60;
+
+    let currentMode = "study";
+    let totalTime = STUDY_TIME;
+    let time = STUDY_TIME;
+    let timerInterval = null;
+
+    let totalStudySeconds =
+      parseInt(localStorage.getItem("totalStudySeconds")) || 0;
+
+    let totalBreakSeconds =
+      parseInt(localStorage.getItem("totalBreakSeconds")) || 0;
+
+    let savedTheme =
+      localStorage.getItem("theme");
+
+    const timerDisplay =
+      document.getElementById("timer");
+
+    const modeText =
+      document.getElementById("modeText");
+
+    const progressCircle =
+      document.getElementById("progressCircle");
+
+    const studyTotal =
+      document.getElementById("studyTotal");
+
+    const breakTotal =
+      document.getElementById("breakTotal");
+
+    const notification =
+      document.getElementById("notification");
+
+    const radius = 110;
+    const circumference = 2 * Math.PI * radius;
+
+    progressCircle.style.strokeDasharray =
+      circumference;
+
+    progressCircle.style.strokeDashoffset = 0;
+
+    if (savedTheme === "light") {
+      document.body.classList.add("light");
+    }
+
+    const audioContext =
+      new (window.AudioContext || window.webkitAudioContext)();
+
+    function playSound() {
+
+      const oscillator =
+        audioContext.createOscillator();
+
+      const gainNode =
+        audioContext.createGain();
+
+      oscillator.connect(gainNode);
+
+      gainNode.connect(audioContext.destination);
+
+      oscillator.type = "sine";
+
+      oscillator.frequency.setValueAtTime(
+        880,
+        audioContext.currentTime
+      );
+
+      gainNode.gain.setValueAtTime(
+        0.2,
+        audioContext.currentTime
+      );
+
+      oscillator.start();
+
+      oscillator.stop(
+        audioContext.currentTime + 0.4
+      );
+    }
+
+    function showNotification(message) {
+
+      notification.textContent = message;
+
+      setTimeout(() => {
+        notification.textContent = "";
+      }, 3000);
+    }
+
+    function saveData() {
+
+      localStorage.setItem(
+        "totalStudySeconds",
+        totalStudySeconds
+      );
+
+      localStorage.setItem(
+        "totalBreakSeconds",
+        totalBreakSeconds
+      );
+
+      localStorage.setItem(
+        "theme",
+        document.body.classList.contains("light")
+          ? "light"
+          : "dark"
+      );
+    }
+
+    function updateDisplay() {
+
+      const minutes =
+        String(Math.floor(time / 60)).padStart(2, "0");
+
+      const seconds =
+        String(time % 60).padStart(2, "0");
+
+      timerDisplay.textContent =
+        `${minutes}:${seconds}`;
+
+      const progress =
+        time / totalTime;
+
+      const offset =
+        circumference * (1 - progress);
+
+      progressCircle.style.strokeDashoffset =
+        offset;
+    }
+
+    function updateTotals() {
+
+      const studyMinutes =
+        Math.floor(totalStudySeconds / 60);
+
+      const breakMinutes =
+        Math.floor(totalBreakSeconds / 60);
+
+      studyTotal.textContent =
+        `${studyMinutes}分`;
+
+      breakTotal.textContent =
+        `${breakMinutes}分`;
+    }
+
+    function switchMode() {
+
+      playSound();
+
+      if (currentMode === "study") {
+
+        currentMode = "break";
+
+        totalTime = BREAK_TIME;
+        time = BREAK_TIME;
+
+        modeText.textContent =
+          "休憩モード";
+
+        progressCircle.style.stroke =
+          "#4ade80";
+
+        showNotification("5分休憩スタート！");
+
+      } else {
+
+        currentMode = "study";
+
+        totalTime = STUDY_TIME;
+        time = STUDY_TIME;
+
+        modeText.textContent =
+          "勉強モード";
+
+        progressCircle.style.stroke =
+          document.body.classList.contains("light")
+            ? "#0284c7"
+            : "#38bdf8";
+
+        showNotification("勉強再開！");
+      }
+
+      updateDisplay();
+    }
+
+    function startTimer() {
+
+      if (timerInterval !== null) return;
+
+      if (audioContext.state === "suspended") {
+        audioContext.resume();
+      }
+
+      timerInterval = setInterval(() => {
+
+        if (time > 0) {
+
+          time--;
+
+          if (currentMode === "study") {
+
+            totalStudySeconds++;
+
+          } else {
+
+            totalBreakSeconds++;
+          }
+
+          updateDisplay();
+          updateTotals();
+          saveData();
+
+        } else {
+
+          switchMode();
+        }
+
+      }, 1000);
+    }
+
+    function stopTimer() {
+
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
+    function resetTimer() {
+
+      stopTimer();
+
+      currentMode = "study";
+
+      totalTime = STUDY_TIME;
+      time = STUDY_TIME;
+
+      modeText.textContent =
+        "勉強モード";
+
+      progressCircle.style.stroke =
+        document.body.classList.contains("light")
+          ? "#0284c7"
+          : "#38bdf8";
+
+      updateDisplay();
+    }
+
+    function toggleTheme() {
+
+      document.body.classList.toggle("light");
+
+      if (currentMode === "study") {
+
+        progressCircle.style.stroke =
+          document.body.classList.contains("light")
+            ? "#0284c7"
+            : "#38bdf8";
+      }
+
+      saveData();
+    }
+
+    function clearData() {
+
+      const ok = confirm(
+        "勉強記録を削除しますか？"
+      );
+
+      if (!ok) return;
+
+      totalStudySeconds = 0;
+      totalBreakSeconds = 0;
+
+      updateTotals();
+
+      saveData();
+    }
+
+    updateDisplay();
+    updateTotals();
+
+  </script>
+
+</body>
+
+</html>
